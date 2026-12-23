@@ -1,0 +1,58 @@
+
+name: Build APK
+
+on:
+  push:
+    branches:
+      - main
+      - master
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android
+        uses: android-actions/setup-android@v3
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+
+      - name: Create Android project
+        run: python3 make_project.py
+
+      - name: Build APK
+        working-directory: PragueTram17
+        run: gradle assembleDebug --no-daemon
+
+      - name: Copy APK
+        run: cp PragueTram17/app/build/outputs/apk/debug/app-debug.apk Tram17-Praha.apk
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Tram17-Praha-apk
+          path: Tram17-Praha.apk
+
+      - name: Publish APK
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest
+          name: Tramvaj 17 Praha (APK)
+          body: "APK ke stažení"
+          files: Tram17-Praha.apk
+          make_latest: true
